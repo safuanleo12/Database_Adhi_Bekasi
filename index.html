@@ -7,6 +7,7 @@
   <meta name="description" content="Teman Freelance - Belanja Online, Cuan Online" />
 
   <!-- PWA & Mobile Meta -->
+  <meta name="color-scheme" content="light" id="pwaColorScheme" />
   <meta name="theme-color" content="#2563eb" id="pwaThemeColor" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -42,10 +43,10 @@
 
     html,
     body {
-      position: fixed;
-      inset: 0;
       width: 100%;
       height: 100%;
+      margin: 0;
+      padding: 0;
       overflow: hidden;
       overscroll-behavior: none;
       background-color: var(--pwa-status-bg);
@@ -68,7 +69,7 @@
       transition: background-color 0.25s ease;
     }
 
-    /* Iframe penuh 100% sampai tepi paling bawah layar (termasuk area home indicator iOS) */
+    /* Iframe penuh tepat sampai tepi bawah layar tanpa overflow 100vh */
     #app-frame {
       position: fixed;
       top: var(--safe-top);
@@ -77,7 +78,6 @@
       bottom: 0;
       width: 100%;
       height: calc(100% - var(--safe-top));
-      min-height: calc(100vh - var(--safe-top));
       border: 0;
       background-color: var(--pwa-surface-bg);
       display: block;
@@ -231,18 +231,24 @@
         return typeof val === "string" && /^#[0-9a-fA-F]{6}$/.test(val.trim());
       }
 
-      // Ganti ulang elemen <meta name="theme-color"> agar iOS WebKit & Android Chrome
-      // selalu memaksa repaint warna status bar secara dinamis
-      function forceUpdateThemeColorMeta(colorHex) {
-        var existing = document.querySelectorAll('meta[name="theme-color"]');
-        for (var i = 0; i < existing.length; i++) {
-          existing[i].parentNode.removeChild(existing[i]);
+      // Update <meta name="theme-color"> & color-scheme secara in-place (tanpa removeChild)
+      // agar iOS Safari/PWA tidak pernah jatuh kembali ke status bar hitam saat HP dalam System Dark Mode
+      function updateThemeColorMeta(colorHex, isDark) {
+        var metaTheme = document.getElementById("pwaThemeColor") || document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) {
+          metaTheme.setAttribute("content", colorHex);
+        } else {
+          var created = document.createElement("meta");
+          created.setAttribute("name", "theme-color");
+          created.setAttribute("id", "pwaThemeColor");
+          created.setAttribute("content", colorHex);
+          document.head.appendChild(created);
         }
-        var meta = document.createElement("meta");
-        meta.setAttribute("name", "theme-color");
-        meta.setAttribute("id", "pwaThemeColor");
-        meta.setAttribute("content", colorHex);
-        document.head.appendChild(meta);
+        var metaScheme = document.getElementById("pwaColorScheme");
+        if (metaScheme) {
+          metaScheme.setAttribute("content", isDark ? "dark" : "light");
+        }
+        document.documentElement.style.colorScheme = isDark ? "dark" : "light";
       }
 
       function applyStatusBarAppearance(theme, tab, customColor, isLogin) {
@@ -254,6 +260,7 @@
         var isDark = currentTheme === "dark";
         var paletteKey = isLogin ? "login" : currentTab;
         var palette = TAB_LIGHT_COLORS[paletteKey] || TAB_LIGHT_COLORS.dashboard;
+        // Light Mode: ikuti warna tab aktif. Dark Mode: hitam pekat (#000000).
         var statusColor = isDark
           ? "#000000"
           : (isHexColor(customColor) ? customColor.trim() : palette.status);
@@ -261,6 +268,7 @@
 
         var root = document.documentElement;
         root.setAttribute("data-pwa-theme", currentTheme);
+        root.setAttribute("data-pwa-tab", paletteKey);
         root.style.setProperty("--pwa-status-bg", statusColor);
         root.style.setProperty("--pwa-surface-bg", surfaceColor);
         root.style.backgroundColor = statusColor;
@@ -268,7 +276,7 @@
         if (statusBarFill) statusBarFill.style.backgroundColor = statusColor;
         if (frame) frame.style.backgroundColor = surfaceColor;
 
-        forceUpdateThemeColorMeta(statusColor);
+        updateThemeColorMeta(statusColor, isDark);
 
         try {
           localStorage.setItem("pwa_last_theme", currentTheme);

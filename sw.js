@@ -1,4 +1,4 @@
-const CACHE_NAME = "teman-freelance-shell-v4";
+const CACHE_NAME = "teman-freelance-shell-v5";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
