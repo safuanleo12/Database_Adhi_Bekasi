@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Teman Freelance</title>
+  <meta name="description" content="Teman Freelance - Belanja Online, Cuan Online" />
+
+  <!-- PWA & Mobile Meta -->
+  <meta name="theme-color" content="#102347" id="pwaThemeColor" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" id="pwaAppleStatusBar" />
+  <meta name="apple-mobile-web-app-title" content="Teman Freelance" />
+
+  <!-- Manifest & Icons (Relative paths for GitHub Pages compatibility) -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: #F9EFE3;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #102347;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #app-frame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background-color: #F9EFE3;
+      display: block;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+      text-align: center;
+      background-color: #F9EFE3;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .brand-logo {
+      width: 120px;
+      height: 120px;
+      border-radius: 24px;
+      object-fit: cover;
+      box-shadow: 0 10px 28px rgba(16, 35, 71, 0.14);
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3.5px solid rgba(16, 35, 71, 0.15);
+      border-top-color: #F97316;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .status-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #102347;
+    }
+
+    .status-desc {
+      font-size: 14px;
+      color: #475569;
+      max-width: 280px;
+      line-height: 1.5;
+    }
+
+    .retry-btn {
+      margin-top: 6px;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 999px;
+      background-color: #102347;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(16, 35, 71, 0.2);
+    }
+
+    .retry-btn:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+  <!-- Splash Loading Screen -->
+  <div id="loading-overlay" class="overlay" aria-live="polite">
+    <img src="./icons/icon-192.png" alt="Teman Freelance" class="brand-logo" />
+    <div class="spinner" aria-hidden="true"></div>
+    <p class="status-desc">Memuat Teman Freelance...</p>
+  </div>
+
+  <!-- Offline Screen -->
+  <div id="offline-overlay" class="overlay hidden" role="alert">
+    <img src="./icons/icon-192.png" alt="Teman Freelance" class="brand-logo" />
+    <h1 class="status-title">Tidak Ada Koneksi Internet</h1>
+    <p class="status-desc">Pastikan perangkat Anda terhubung ke internet untuk membuka aplikasi.</p>
+    <button type="button" id="retry-btn" class="retry-btn">Coba Lagi</button>
+  </div>
+
+  <!-- Live Google Apps Script Web App -->
+  <iframe
+    id="app-frame"
+    title="Teman Freelance - Sistem Manajemen Inventaris"
+    allow="camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen; payment; web-share"
+    allowfullscreen
+  ></iframe>
+
+  <noscript>
+    <div class="overlay">
+      <p class="status-title">JavaScript Diperlukan</p>
+      <p class="status-desc">
+        Aktifkan JavaScript atau buka langsung melalui
+        <a href="https://script.google.com/macros/s/AKfycbxT3pi6PfZ7d50QUpQvdm6zrqnLNmUj_ly2yiCfjSVZhI-0oUNr2pd-yFd4xfY8n-GqCA/exec">tautan aplikasi</a>.
+      </p>
+    </div>
+  </noscript>
+
+  <script>
+    (function () {
+      var DEPLOYMENT_URL = "https://script.google.com/macros/s/AKfycbxT3pi6PfZ7d50QUpQvdm6zrqnLNmUj_ly2yiCfjSVZhI-0oUNr2pd-yFd4xfY8n-GqCA/exec";
+      var frame = document.getElementById("app-frame");
+      var loadingOverlay = document.getElementById("loading-overlay");
+      var offlineOverlay = document.getElementById("offline-overlay");
+      var retryBtn = document.getElementById("retry-btn");
+      var hideTimer = null;
+
+      function getTargetUrl() {
+        return DEPLOYMENT_URL + (window.location.search || "");
+      }
+
+      function hideLoader() {
+        if (hideTimer) {
+          clearTimeout(hideTimer);
+          hideTimer = null;
+        }
+        loadingOverlay.classList.add("hidden");
+      }
+
+      function loadApp() {
+        if (!navigator.onLine) {
+          loadingOverlay.classList.add("hidden");
+          offlineOverlay.classList.remove("hidden");
+          return;
+        }
+
+        offlineOverlay.classList.add("hidden");
+        loadingOverlay.classList.remove("hidden");
+
+        // Fallback timer agar splash screen tidak pernah tertahan terlalu lama
+        if (hideTimer) clearTimeout(hideTimer);
+        hideTimer = setTimeout(hideLoader, 6000);
+
+        frame.src = getTargetUrl();
+      }
+
+      frame.addEventListener("load", function () {
+        if (frame.getAttribute("src")) {
+          hideLoader();
+        }
+      });
+
+      retryBtn.addEventListener("click", loadApp);
+
+      window.addEventListener("online", function () {
+        if (!offlineOverlay.classList.contains("hidden") || !frame.getAttribute("src")) {
+          loadApp();
+        }
+      });
+
+      window.addEventListener("offline", function () {
+        offlineOverlay.classList.remove("hidden");
+      });
+
+      // Sinkronisasi warna status bar PWA saat Dark/Light Mode diubah di dalam aplikasi GAS
+      window.addEventListener("message", function (event) {
+        if (!event.data || event.data.type !== "PWA_THEME_SYNC") return;
+        var isDark = event.data.theme === "dark";
+        var metaTheme = document.getElementById("pwaThemeColor");
+        var metaApple = document.getElementById("pwaAppleStatusBar");
+        if (metaTheme) metaTheme.setAttribute("content", isDark ? "#000000" : "#f8fafc");
+        if (metaApple) metaApple.setAttribute("content", isDark ? "black" : "default");
+        document.documentElement.style.backgroundColor = isDark ? "#000000" : "#f8fafc";
+        document.body.style.backgroundColor = isDark ? "#000000" : "#f8fafc";
+      });
+
+      // Registrasi Service Worker untuk PWA installability & auto-update shell
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker
+            .register("./sw.js", { scope: "./" })
+            .then(function (registration) {
+              registration.update();
+            })
+            .catch(function (err) {
+              console.warn("Service Worker registration failed:", err);
+            });
+        });
+      }
+
+      loadApp();
+    })();
+  </script>
+</body>
+</html>
