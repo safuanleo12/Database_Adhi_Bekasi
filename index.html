@@ -56,12 +56,24 @@
       transition: background-color 0.25s ease;
     }
 
-    /* Area Status Bar (iOS Notch / Dynamic Island) */
-    #status-bar-fill {
+    /* Shell penuh tepat dari tepi paling atas hingga tepi paling bawah layar (tanpa celah kosong bawah) */
+    #pwa-shell {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
+      bottom: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--pwa-status-bg);
+      transition: background-color 0.25s ease;
+    }
+
+    /* Area Status Bar (iOS Notch / Dynamic Island) */
+    #status-bar-fill {
+      flex: 0 0 var(--safe-top);
+      width: 100%;
       height: var(--safe-top);
       background-color: var(--pwa-status-bg);
       z-index: 30;
@@ -69,15 +81,12 @@
       transition: background-color 0.25s ease;
     }
 
-    /* Iframe penuh tepat sampai tepi bawah layar tanpa overflow 100vh */
+    /* Iframe mengisi 100% sisa tinggi tepat sampai tepi bawah layar */
     #app-frame {
-      position: fixed;
-      top: var(--safe-top);
-      left: 0;
-      right: 0;
-      bottom: 0;
+      flex: 1 1 auto;
       width: 100%;
-      height: calc(100% - var(--safe-top));
+      height: 0;
+      min-height: 0;
       border: 0;
       background-color: var(--pwa-surface-bg);
       display: block;
@@ -166,31 +175,33 @@
   </style>
 </head>
 <body>
-  <!-- Dynamic Status Bar Fill (iOS Notch / Dynamic Island) -->
-  <div id="status-bar-fill" aria-hidden="true"></div>
+  <div id="pwa-shell">
+    <!-- Dynamic Status Bar Fill (iOS Notch / Dynamic Island) -->
+    <div id="status-bar-fill" aria-hidden="true"></div>
 
-  <!-- Splash Loading Screen -->
-  <div id="loading-overlay" class="overlay" aria-live="polite">
-    <img src="./icons/icon-192.png" alt="Teman Freelance" class="brand-logo" />
-    <div class="spinner" aria-hidden="true"></div>
-    <p class="status-desc">Memuat Teman Freelance...</p>
+    <!-- Splash Loading Screen -->
+    <div id="loading-overlay" class="overlay" aria-live="polite">
+      <img src="./icons/icon-192.png" alt="Teman Freelance" class="brand-logo" />
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="status-desc">Memuat Teman Freelance...</p>
+    </div>
+
+    <!-- Offline Screen -->
+    <div id="offline-overlay" class="overlay hidden" role="alert">
+      <img src="./icons/icon-192.png" alt="Teman Freelance" class="brand-logo" />
+      <h1 class="status-title">Tidak Ada Koneksi Internet</h1>
+      <p class="status-desc">Pastikan perangkat Anda terhubung ke internet untuk membuka aplikasi.</p>
+      <button type="button" id="retry-btn" class="retry-btn">Coba Lagi</button>
+    </div>
+
+    <!-- Live Google Apps Script Web App -->
+    <iframe
+      id="app-frame"
+      title="Teman Freelance"
+      allow="camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen; payment; web-share"
+      allowfullscreen
+    ></iframe>
   </div>
-
-  <!-- Offline Screen -->
-  <div id="offline-overlay" class="overlay hidden" role="alert">
-    <img src="./icons/icon-192.png" alt="Teman Freelance" class="brand-logo" />
-    <h1 class="status-title">Tidak Ada Koneksi Internet</h1>
-    <p class="status-desc">Pastikan perangkat Anda terhubung ke internet untuk membuka aplikasi.</p>
-    <button type="button" id="retry-btn" class="retry-btn">Coba Lagi</button>
-  </div>
-
-  <!-- Live Google Apps Script Web App -->
-  <iframe
-    id="app-frame"
-    title="Teman Freelance"
-    allow="camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen; payment; web-share"
-    allowfullscreen
-  ></iframe>
 
   <noscript>
     <div class="overlay">
@@ -217,6 +228,7 @@
         login:     { status: "#1e3a8a", surface: "#0f172a" }
       };
 
+      var pwaShell = document.getElementById("pwa-shell");
       var frame = document.getElementById("app-frame");
       var statusBarFill = document.getElementById("status-bar-fill");
       var loadingOverlay = document.getElementById("loading-overlay");
@@ -273,6 +285,7 @@
         root.style.setProperty("--pwa-surface-bg", surfaceColor);
         root.style.backgroundColor = statusColor;
         document.body.style.backgroundColor = statusColor;
+        if (pwaShell) pwaShell.style.backgroundColor = statusColor;
         if (statusBarFill) statusBarFill.style.backgroundColor = statusColor;
         if (frame) frame.style.backgroundColor = surfaceColor;
 
