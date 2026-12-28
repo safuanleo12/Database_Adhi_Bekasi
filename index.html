@@ -70,6 +70,21 @@
       transition: background-color 0.25s ease;
     }
 
+    /* Fix iOS Standalone PWA (black-translucent): position:fixed bottom:0 pada iOS WebKit
+       berhenti 59px sebelum tepi bawah layar, sedangkan 100vh mencakup tinggi penuh fisik layar */
+    html.ios-standalone,
+    html.ios-standalone body {
+      height: 100vh !important;
+      min-height: 100vh !important;
+    }
+    html.ios-standalone #pwa-shell {
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: auto !important;
+      height: 100vh !important;
+    }
+
     /* Area Status Bar (iOS Notch / Dynamic Island) */
     #status-bar-fill {
       flex: 0 0 var(--safe-top);
@@ -227,6 +242,11 @@
         users:     { status: "#e11d48", surface: "#fef4f6" },
         login:     { status: "#1e3a8a", surface: "#0f172a" }
       };
+
+      // Deteksi iOS Standalone PWA (Add to Home Screen) agar tinggi shell memakai 100vh penuh sampai tepi bawah layar
+      if (window.navigator && window.navigator.standalone === true) {
+        document.documentElement.classList.add("ios-standalone");
+      }
 
       var pwaShell = document.getElementById("pwa-shell");
       var frame = document.getElementById("app-frame");
