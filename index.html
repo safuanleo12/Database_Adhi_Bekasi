@@ -21,17 +21,14 @@
   <style>
     :root {
       --pwa-status-bg: #2563eb;
-      --pwa-bottom-bg: #ffffff;
       --pwa-surface-bg: #f3f6fc;
       --pwa-text-color: #0f172a;
       --pwa-muted-color: #475569;
       --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     html[data-pwa-theme="dark"] {
       --pwa-status-bg: #000000;
-      --pwa-bottom-bg: #000000;
       --pwa-surface-bg: #000000;
       --pwa-text-color: #f4f4f5;
       --pwa-muted-color: #a1a1aa;
@@ -45,6 +42,8 @@
 
     html,
     body {
+      position: fixed;
+      inset: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
@@ -69,27 +68,16 @@
       transition: background-color 0.25s ease;
     }
 
-    /* Area Home Indicator (iOS Bottom Bar) */
-    #bottom-bar-fill {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: var(--safe-bottom);
-      background-color: var(--pwa-bottom-bg);
-      z-index: 30;
-      pointer-events: none;
-      transition: background-color 0.25s ease;
-    }
-
+    /* Iframe penuh 100% sampai tepi paling bawah layar (termasuk area home indicator iOS) */
     #app-frame {
       position: fixed;
       top: var(--safe-top);
       left: 0;
       right: 0;
-      bottom: var(--safe-bottom);
+      bottom: 0;
       width: 100%;
-      height: calc(100% - var(--safe-top) - var(--safe-bottom));
+      height: calc(100% - var(--safe-top));
+      min-height: calc(100vh - var(--safe-top));
       border: 0;
       background-color: var(--pwa-surface-bg);
       display: block;
@@ -100,7 +88,7 @@
       top: var(--safe-top);
       left: 0;
       right: 0;
-      bottom: var(--safe-bottom);
+      bottom: 0;
       z-index: 20;
       display: flex;
       flex-direction: column;
@@ -178,9 +166,8 @@
   </style>
 </head>
 <body>
-  <!-- Dynamic Status Bar & Bottom Safe-Area Fills -->
+  <!-- Dynamic Status Bar Fill (iOS Notch / Dynamic Island) -->
   <div id="status-bar-fill" aria-hidden="true"></div>
-  <div id="bottom-bar-fill" aria-hidden="true"></div>
 
   <!-- Splash Loading Screen -->
   <div id="loading-overlay" class="overlay" aria-live="polite">
@@ -231,12 +218,10 @@
       };
 
       var frame = document.getElementById("app-frame");
+      var statusBarFill = document.getElementById("status-bar-fill");
       var loadingOverlay = document.getElementById("loading-overlay");
       var offlineOverlay = document.getElementById("offline-overlay");
       var retryBtn = document.getElementById("retry-btn");
-      var metaTheme = document.getElementById("pwaThemeColor");
-      var statusBarFill = document.getElementById("status-bar-fill");
-      var bottomBarFill = document.getElementById("bottom-bar-fill");
       var hideTimer = null;
 
       var currentTheme = "light";
@@ -246,19 +231,18 @@
         return typeof val === "string" && /^#[0-9a-fA-F]{6}$/.test(val.trim());
       }
 
-      function updateThemeColorMeta(hexColor) {
-        if (!metaTheme) {
-          metaTheme = document.getElementById("pwaThemeColor");
+      // Ganti ulang elemen <meta name="theme-color"> agar iOS WebKit & Android Chrome
+      // selalu memaksa repaint warna status bar secara dinamis
+      function forceUpdateThemeColorMeta(colorHex) {
+        var existing = document.querySelectorAll('meta[name="theme-color"]');
+        for (var i = 0; i < existing.length; i++) {
+          existing[i].parentNode.removeChild(existing[i]);
         }
-        if (metaTheme && metaTheme.parentNode) {
-          // Ganti node meta agar Safari iOS & Chrome Android selalu mengecat ulang status bar secara instan
-          var nextMeta = document.createElement("meta");
-          nextMeta.setAttribute("name", "theme-color");
-          nextMeta.setAttribute("content", hexColor);
-          nextMeta.id = "pwaThemeColor";
-          metaTheme.parentNode.replaceChild(nextMeta, metaTheme);
-          metaTheme = nextMeta;
-        }
+        var meta = document.createElement("meta");
+        meta.setAttribute("name", "theme-color");
+        meta.setAttribute("id", "pwaThemeColor");
+        meta.setAttribute("content", colorHex);
+        document.head.appendChild(meta);
       }
 
       function applyStatusBarAppearance(theme, tab, customColor, isLogin) {
@@ -270,25 +254,21 @@
         var isDark = currentTheme === "dark";
         var paletteKey = isLogin ? "login" : currentTab;
         var palette = TAB_LIGHT_COLORS[paletteKey] || TAB_LIGHT_COLORS.dashboard;
-        // Dark Mode: selalu hitam pekat (#000000). Light Mode: ikuti warna aktif setiap tab.
         var statusColor = isDark
           ? "#000000"
           : (isHexColor(customColor) ? customColor.trim() : palette.status);
-        var bottomColor = isDark ? "#000000" : (isLogin ? "#060b19" : "#ffffff");
         var surfaceColor = isDark ? "#000000" : palette.surface;
 
         var root = document.documentElement;
         root.setAttribute("data-pwa-theme", currentTheme);
-        root.setAttribute("data-pwa-tab", paletteKey);
         root.style.setProperty("--pwa-status-bg", statusColor);
-        root.style.setProperty("--pwa-bottom-bg", bottomColor);
         root.style.setProperty("--pwa-surface-bg", surfaceColor);
         root.style.backgroundColor = statusColor;
         document.body.style.backgroundColor = statusColor;
         if (statusBarFill) statusBarFill.style.backgroundColor = statusColor;
-        if (bottomBarFill) bottomBarFill.style.backgroundColor = bottomColor;
+        if (frame) frame.style.backgroundColor = surfaceColor;
 
-        updateThemeColorMeta(statusColor);
+        forceUpdateThemeColorMeta(statusColor);
 
         try {
           localStorage.setItem("pwa_last_theme", currentTheme);
@@ -296,7 +276,7 @@
         } catch (e) {}
       }
 
-      // Terapkan tema terakhir yang tersimpan segera agar tidak ada kedipan warna saat PWA dibuka
+      // Terapkan tema terakhir yang tersimpan segera saat PWA dibuka
       try {
         var savedTheme = localStorage.getItem("pwa_last_theme") || "light";
         var savedTab = localStorage.getItem("pwa_last_tab") || "dashboard";
@@ -305,7 +285,7 @@
         applyStatusBarAppearance("light", "dashboard", null, false);
       }
 
-      // Terima sinkronisasi tema & tab aktif dari aplikasi Google Apps Script di dalam iframe (via window.top.postMessage)
+      // Terima sinkronisasi tema & tab aktif dari aplikasi Google Apps Script di dalam iframe
       window.addEventListener("message", function (event) {
         var data = event.data;
         if (!data || typeof data !== "object") return;
@@ -316,6 +296,13 @@
         var nextColor = data.color || null;
         var isLogin = Boolean(data.isLogin);
         applyStatusBarAppearance(nextTheme, nextTab, nextColor, isLogin);
+      });
+
+      // Re-apply theme-color saat PWA kembali aktif dari background (fix WebKit iOS)
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) {
+          applyStatusBarAppearance(currentTheme, currentTab);
+        }
       });
 
       function getTargetUrl() {
@@ -349,10 +336,6 @@
       frame.addEventListener("load", function () {
         if (frame.getAttribute("src")) {
           hideLoader();
-          // Minta status tema & tab terbaru dari iframe jika sudah siap
-          try {
-            frame.contentWindow.postMessage({ type: "PWA_REQUEST_STATUS_SYNC" }, "*");
-          } catch (e) {}
         }
       });
 
