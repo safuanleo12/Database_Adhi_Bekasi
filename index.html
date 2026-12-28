@@ -2,15 +2,15 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Teman Freelance</title>
   <meta name="description" content="Teman Freelance - Belanja Online, Cuan Online" />
 
   <!-- PWA & Mobile Meta -->
-  <meta name="theme-color" content="#102347" id="pwaThemeColor" />
+  <meta name="theme-color" content="#2563eb" id="pwaThemeColor" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" id="pwaAppleStatusBar" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" id="pwaAppleStatusBar" />
   <meta name="apple-mobile-web-app-title" content="Teman Freelance" />
 
   <!-- Manifest & Icons (Relative paths for GitHub Pages compatibility) -->
@@ -19,6 +19,24 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
 
   <style>
+    :root {
+      --pwa-status-bg: #2563eb;
+      --pwa-bottom-bg: #ffffff;
+      --pwa-surface-bg: #f3f6fc;
+      --pwa-text-color: #0f172a;
+      --pwa-muted-color: #475569;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html[data-pwa-theme="dark"] {
+      --pwa-status-bg: #000000;
+      --pwa-bottom-bg: #000000;
+      --pwa-surface-bg: #000000;
+      --pwa-text-color: #f4f4f5;
+      --pwa-muted-color: #a1a1aa;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -29,29 +47,61 @@
     body {
       width: 100%;
       height: 100%;
-      height: 100dvh;
       overflow: hidden;
       overscroll-behavior: none;
-      background-color: #F9EFE3;
+      background-color: var(--pwa-status-bg);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      color: #102347;
+      color: var(--pwa-text-color);
       -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.25s ease;
+    }
+
+    /* Area Status Bar (iOS Notch / Dynamic Island) */
+    #status-bar-fill {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--safe-top);
+      background-color: var(--pwa-status-bg);
+      z-index: 30;
+      pointer-events: none;
+      transition: background-color 0.25s ease;
+    }
+
+    /* Area Home Indicator (iOS Bottom Bar) */
+    #bottom-bar-fill {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--safe-bottom);
+      background-color: var(--pwa-bottom-bg);
+      z-index: 30;
+      pointer-events: none;
+      transition: background-color 0.25s ease;
     }
 
     #app-frame {
       position: fixed;
-      inset: 0;
+      top: var(--safe-top);
+      left: 0;
+      right: 0;
+      bottom: var(--safe-bottom);
       width: 100%;
-      height: 100%;
+      height: calc(100% - var(--safe-top) - var(--safe-bottom));
       border: 0;
-      background-color: #F9EFE3;
+      background-color: var(--pwa-surface-bg);
       display: block;
     }
 
     .overlay {
       position: fixed;
-      inset: 0;
-      z-index: 10;
+      top: var(--safe-top);
+      left: 0;
+      right: 0;
+      bottom: var(--safe-bottom);
+      z-index: 20;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -59,8 +109,8 @@
       gap: 16px;
       padding: 24px;
       text-align: center;
-      background-color: #F9EFE3;
-      transition: opacity 0.3s ease, visibility 0.3s ease;
+      background-color: var(--pwa-surface-bg);
+      transition: opacity 0.3s ease, visibility 0.3s ease, background-color 0.25s ease;
     }
 
     .overlay.hidden {
@@ -70,20 +120,24 @@
     }
 
     .brand-logo {
-      width: 120px;
-      height: 120px;
+      width: 112px;
+      height: 112px;
       border-radius: 24px;
       object-fit: cover;
-      box-shadow: 0 10px 28px rgba(16, 35, 71, 0.14);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
     }
 
     .spinner {
       width: 34px;
       height: 34px;
-      border: 3.5px solid rgba(16, 35, 71, 0.15);
-      border-top-color: #F97316;
+      border: 3.5px solid rgba(148, 163, 184, 0.28);
+      border-top-color: var(--pwa-status-bg);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
+    }
+
+    html[data-pwa-theme="dark"] .spinner {
+      border-top-color: #3b82f6;
     }
 
     @keyframes spin {
@@ -95,12 +149,12 @@
     .status-title {
       font-size: 18px;
       font-weight: 700;
-      color: #102347;
+      color: var(--pwa-text-color);
     }
 
     .status-desc {
       font-size: 14px;
-      color: #475569;
+      color: var(--pwa-muted-color);
       max-width: 280px;
       line-height: 1.5;
     }
@@ -110,12 +164,12 @@
       padding: 12px 24px;
       border: none;
       border-radius: 999px;
-      background-color: #102347;
-      color: #FFFFFF;
+      background-color: #2563eb;
+      color: #ffffff;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(16, 35, 71, 0.2);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
     }
 
     .retry-btn:active {
@@ -124,6 +178,10 @@
   </style>
 </head>
 <body>
+  <!-- Dynamic Status Bar & Bottom Safe-Area Fills -->
+  <div id="status-bar-fill" aria-hidden="true"></div>
+  <div id="bottom-bar-fill" aria-hidden="true"></div>
+
   <!-- Splash Loading Screen -->
   <div id="loading-overlay" class="overlay" aria-live="polite">
     <img src="./icons/icon-192.png" alt="Teman Freelance" class="brand-logo" />
@@ -142,7 +200,7 @@
   <!-- Live Google Apps Script Web App -->
   <iframe
     id="app-frame"
-    title="Teman Freelance - Sistem Manajemen Inventaris"
+    title="Teman Freelance"
     allow="camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen; payment; web-share"
     allowfullscreen
   ></iframe>
@@ -160,11 +218,83 @@
   <script>
     (function () {
       var DEPLOYMENT_URL = "https://script.google.com/macros/s/AKfycbxT3pi6PfZ7d50QUpQvdm6zrqnLNmUj_ly2yiCfjSVZhI-0oUNr2pd-yFd4xfY8n-GqCA/exec";
+
+      // Peta warna status bar sesuai tema warna tab aktif di aplikasi GAS (Light Mode)
+      var TAB_LIGHT_COLORS = {
+        dashboard: { status: "#2563eb", surface: "#f3f6fc" },
+        input:     { status: "#059669", surface: "#f2fbf7" },
+        output:    { status: "#ea580c", surface: "#fef8f3" },
+        rekap:     { status: "#7c3aed", surface: "#f7f4fe" },
+        database:  { status: "#0891b2", surface: "#f1fbfd" },
+        users:     { status: "#e11d48", surface: "#fef4f6" }
+      };
+
       var frame = document.getElementById("app-frame");
       var loadingOverlay = document.getElementById("loading-overlay");
       var offlineOverlay = document.getElementById("offline-overlay");
       var retryBtn = document.getElementById("retry-btn");
+      var metaTheme = document.getElementById("pwaThemeColor");
       var hideTimer = null;
+
+      var currentTheme = "light";
+      var currentTab = "dashboard";
+
+      function isHexColor(val) {
+        return typeof val === "string" && /^#[0-9a-fA-F]{6}$/.test(val.trim());
+      }
+
+      function applyStatusBarAppearance(theme, tab, customColor) {
+        currentTheme = theme === "dark" ? "dark" : "light";
+        if (tab && TAB_LIGHT_COLORS[tab]) {
+          currentTab = tab;
+        }
+
+        var isDark = currentTheme === "dark";
+        var palette = TAB_LIGHT_COLORS[currentTab] || TAB_LIGHT_COLORS.dashboard;
+        var statusColor = isDark
+          ? "#000000"
+          : (isHexColor(customColor) ? customColor.trim() : palette.status);
+        var bottomColor = isDark ? "#000000" : "#ffffff";
+        var surfaceColor = isDark ? "#000000" : palette.surface;
+
+        var root = document.documentElement;
+        root.setAttribute("data-pwa-theme", currentTheme);
+        root.style.setProperty("--pwa-status-bg", statusColor);
+        root.style.setProperty("--pwa-bottom-bg", bottomColor);
+        root.style.setProperty("--pwa-surface-bg", surfaceColor);
+        root.style.backgroundColor = statusColor;
+        document.body.style.backgroundColor = statusColor;
+
+        if (metaTheme) {
+          metaTheme.setAttribute("content", statusColor);
+        }
+
+        try {
+          localStorage.setItem("pwa_last_theme", currentTheme);
+          localStorage.setItem("pwa_last_tab", currentTab);
+        } catch (e) {}
+      }
+
+      // Terapkan tema terakhir yang tersimpan segera agar tidak ada kedipan warna saat PWA dibuka
+      try {
+        var savedTheme = localStorage.getItem("pwa_last_theme") || "light";
+        var savedTab = localStorage.getItem("pwa_last_tab") || "dashboard";
+        applyStatusBarAppearance(savedTheme, savedTab);
+      } catch (e) {
+        applyStatusBarAppearance("light", "dashboard");
+      }
+
+      // Terima sinkronisasi tema & tab aktif dari aplikasi Google Apps Script di dalam iframe
+      window.addEventListener("message", function (event) {
+        var data = event.data;
+        if (!data || typeof data !== "object") return;
+        if (data.type !== "PWA_STATUS_BAR_SYNC" && data.type !== "PWA_THEME_SYNC") return;
+
+        var nextTheme = data.theme || currentTheme;
+        var nextTab = data.tab || currentTab;
+        var nextColor = data.color || null;
+        applyStatusBarAppearance(nextTheme, nextTab, nextColor);
+      });
 
       function getTargetUrl() {
         return DEPLOYMENT_URL + (window.location.search || "");
@@ -188,7 +318,6 @@
         offlineOverlay.classList.add("hidden");
         loadingOverlay.classList.remove("hidden");
 
-        // Fallback timer agar splash screen tidak pernah tertahan terlalu lama
         if (hideTimer) clearTimeout(hideTimer);
         hideTimer = setTimeout(hideLoader, 6000);
 
@@ -198,6 +327,10 @@
       frame.addEventListener("load", function () {
         if (frame.getAttribute("src")) {
           hideLoader();
+          // Minta status tema & tab terbaru dari iframe jika sudah siap
+          try {
+            frame.contentWindow.postMessage({ type: "PWA_REQUEST_STATUS_SYNC" }, "*");
+          } catch (e) {}
         }
       });
 
@@ -211,18 +344,6 @@
 
       window.addEventListener("offline", function () {
         offlineOverlay.classList.remove("hidden");
-      });
-
-      // Sinkronisasi warna status bar PWA saat Dark/Light Mode diubah di dalam aplikasi GAS
-      window.addEventListener("message", function (event) {
-        if (!event.data || event.data.type !== "PWA_THEME_SYNC") return;
-        var isDark = event.data.theme === "dark";
-        var metaTheme = document.getElementById("pwaThemeColor");
-        var metaApple = document.getElementById("pwaAppleStatusBar");
-        if (metaTheme) metaTheme.setAttribute("content", isDark ? "#000000" : "#f8fafc");
-        if (metaApple) metaApple.setAttribute("content", isDark ? "black" : "default");
-        document.documentElement.style.backgroundColor = isDark ? "#000000" : "#f8fafc";
-        document.body.style.backgroundColor = isDark ? "#000000" : "#f8fafc";
       });
 
       // Registrasi Service Worker untuk PWA installability & auto-update shell
